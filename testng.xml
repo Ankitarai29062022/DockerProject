@@ -1,0 +1,25 @@
+<suite name="Suite">
+ <test name="ChromeWin11">
+    <parameter name="OS" value="Win11"/>
+    <parameter name="browser" value="chrome"/>
+    <classes>
+      <class name="TestScripts.TC01_VerifyTitle"/>
+    </classes>
+  </test>
+
+  <test name="FirefoxLinux">
+    <parameter name="OS" value="Win11"/>
+    <parameter name="browser" value="firefox"/>
+    <classes>
+      <class name="TestScripts.TC01_VerifyTitle"/>
+    </classes>
+  </test>
+
+ <!-- <test name="EdgeMac">
+    <parameter name="OS" value="Mac"/>
+    <parameter name="browser" value="edge"/>
+    <classes>
+      <class name="TestScripts.TC01_VerifyTitle"/>
+    </classes>
+  </test>-->
+</suite>

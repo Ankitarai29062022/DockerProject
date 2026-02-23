@@ -1,0 +1,135 @@
+
+
+services:
+  selenium-hub:
+    image: selenium/hub:4.40.0
+    container_name: selenium-hub
+    ports:
+      - "4444:4444"
+      - "4442:4442"
+      - "4443:4443"
+    networks:
+      - selenium-grid
+
+  chrome-node-1:
+    image: selenium/node-chrome:4.40.0
+    container_name: chrome-node-1
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+    ports:
+      - "7900:7900"
+    networks:
+      - selenium-grid
+
+  chrome-node-2:
+    image: selenium/node-chrome:4.40.0
+    container_name: chrome-node-2
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+    ports:
+      - "7901:7900"
+    networks:
+      - selenium-grid
+
+  firefox-node:
+    image: selenium/node-firefox:4.40.0
+    container_name: firefox-node
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+    ports:
+      - "7902:7900"
+    networks:
+      - selenium-grid
+
+  chrome-video-1:
+    image: selenium/video:ffmpeg-4.3.1-20220812
+    container_name: chrome-video-1
+    volumes:
+      - ./videos:/videos
+    environment:
+      - DISPLAY_CONTAINER_NAME=chrome-node-1
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - FILE_NAME=chrome1-%{session_id}.mp4
+    depends_on:
+      - selenium-hub
+      - chrome-node-1
+    networks:
+      - selenium-grid
+    shm_size: 2gb
+
+  chrome-video-2:
+    image: selenium/video:ffmpeg-4.3.1-20220812
+    container_name: chrome-video-2
+    volumes:
+      - ./videos:/videos
+    environment:
+      - DISPLAY_CONTAINER_NAME=chrome-node-2
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - FILE_NAME=chrome2-%{session_id}.mp4
+    depends_on:
+      - selenium-hub
+      - chrome-node-2
+    networks:
+      - selenium-grid
+    shm_size: 2gb
+
+  firefox-video:
+    image: selenium/video:ffmpeg-4.3.1-20220812
+    container_name: firefox-video
+    volumes:
+      - ./videos:/videos
+    environment:
+      - DISPLAY_CONTAINER_NAME=firefox-node
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - FILE_NAME=firefox-%{session_id}.mp4
+    depends_on:
+      - selenium-hub
+      - firefox-node
+    networks:
+      - selenium-grid
+    shm_size: 2gb
+
+  tests:
+    image: maven:3.9.6-eclipse-temurin-11
+    container_name: selenium-tests
+    volumes:
+      - .:/app
+    working_dir: /app
+    depends_on:
+      - selenium-hub
+      - chrome-node-1
+      - chrome-node-2
+      - firefox-node
+    networks:
+      - selenium-grid
+    command: >
+      bash -c "
+        echo 'Waiting 30s for Grid setup...'
+        sleep 30
+        mvn clean test -Dsuite=testngdocker.xml
+      "
+
+networks:
+  selenium-grid:
+    driver: bridge
